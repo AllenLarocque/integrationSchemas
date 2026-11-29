@@ -1,0 +1,56 @@
+mk <- function() {
+  data.table::data.table(
+    pixelIndex = 1:3, standID = c(1L, 1L, 2L), year = 2020L,
+    age = c(10, 20, NA), leadingSpecies = c("Pice_mar", NA, "Pinu_ban"),
+    stratum = c("a", "b", NA), curveID = c(NA, "c1", "c2"),
+    volume = c(100, NA, 0)
+  )
+}
+
+test_that("columns and empty table", {
+  expect_identical(
+    standInventoryColumns(),
+    c(pixelIndex = "integer", standID = "integer", year = "integer",
+      age = "numeric", leadingSpecies = "character", stratum = "character",
+      curveID = "character", volume = "numeric"))
+  e <- newStandInventory()
+  expect_equal(nrow(e), 0L)
+  expect_named(e, names(standInventoryColumns()))
+  expect_invisible(validateStandInventory(e))
+})
+
+test_that("valid tables pass, extra columns allowed", {
+  x <- mk()
+  expect_identical(validateStandInventory(x), x)
+  x[, myCol := "z"]
+  expect_silent(validateStandInventory(x))
+})
+
+test_that("rules are enforced", {
+  x <- mk(); x[, volume := NULL]
+  expect_error(validateStandInventory(x), "volume")
+  x <- mk(); x[, age := as.character(age)]
+  expect_error(validateStandInventory(x), "age.*numeric")
+  x <- mk(); x[, pixelIndex := c(1L, 1L, 2L)]
+  expect_error(validateStandInventory(x), "pixelIndex.*duplicate")
+  x <- mk(); x[1, pixelIndex := NA_integer_]
+  expect_error(validateStandInventory(x), "pixelIndex.*NA")
+  x <- mk(); x[1, standID := NA_integer_]
+  expect_error(validateStandInventory(x), "standID.*NA")
+  x <- mk(); x[1, pixelIndex := 0L]
+  expect_error(validateStandInventory(x), "pixelIndex.*>= 1")
+  x <- mk(); x[2, year := 2021L]
+  expect_error(validateStandInventory(x), "year.*one")
+  x <- mk(); x[1, age := -1]
+  expect_error(validateStandInventory(x), "age.*negative")
+  x <- mk(); x[1, volume := -1]
+  expect_error(validateStandInventory(x), "volume.*negative")
+  expect_error(validateStandInventory(data.frame(pixelIndex = 1L)), "data.table")
+})
+
+test_that("pixelIndex is checked against the template", {
+  tmpl <- terra::rast(nrows = 1, ncols = 3)
+  expect_silent(validateStandInventory(mk(), template = tmpl))
+  x <- mk(); x[3, pixelIndex := 4L]
+  expect_error(validateStandInventory(x, template = tmpl), "pixelIndex.*ncell")
+})
