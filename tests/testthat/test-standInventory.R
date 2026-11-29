@@ -77,3 +77,15 @@ test_that("duplicate shared columns, matrix columns, NA year, bad template", {
   expect_error(validateStandInventory(x), "year.*NA")
   expect_error(validateStandInventory(mk(), template = 1), "template.*SpatRaster")
 })
+
+test_that("an extra column named NA does not trip the duplicate check", {
+  l <- unclass(mk())
+  l$extra <- 1
+  attr(l, ".internal.selfref") <- NULL
+  nm <- names(l); nm[9] <- NA_character_
+  attr(l, "names") <- nm
+  data.table::setattr(l, "class", c("data.table", "data.frame"))
+  x <- data.table::setalloccol(l)
+  expect_true(anyNA(names(x)))
+  expect_silent(validateStandInventory(x))
+})

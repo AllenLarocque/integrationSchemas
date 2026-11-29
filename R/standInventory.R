@@ -36,7 +36,7 @@ validateStandInventory <- function(x, template = NULL) {
     stop("template must be a SpatRaster")
   }
   nmx <- names(x)
-  dup <- names(cols)[vapply(names(cols), function(n) sum(nmx == n) > 1L, logical(1))]
+  dup <- names(cols)[vapply(names(cols), function(n) sum(nmx == n, na.rm = TRUE) > 1L, logical(1))]
   if (length(dup)) {
     stop("stand inventory has duplicated column(s): ", paste(dup, collapse = ", "))
   }
