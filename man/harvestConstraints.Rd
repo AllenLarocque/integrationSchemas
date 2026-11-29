@@ -39,7 +39,8 @@ rule table's column classes. Columns beyond these are allowed.
 \code{validateHarvestConstraints()}: \code{x}, invisibly, or an error naming
 the column, layer or rule broken. For each rule, the parameters of its
 type (from the registry) must be non-\code{NA} and every other known parameter
-column must be \code{NA}. \code{minAge} and \code{belowAge} must be positive and finite,
+column must be \code{NA}. \code{minAge}, \code{belowAge} and \code{rotationAge} must be
+positive and finite,
 \code{maxShare} in (0, 1]. \code{ruleID} is unique and non-empty; \code{category} and
 \code{source} are non-empty. Every rule names a zone layer, and every zone
 layer has a rule.
