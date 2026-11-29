@@ -56,21 +56,26 @@ test_that("rule problems stop with a naming message", {
     g <- good(); mod(g)
     expect_error(validateHarvestConstraints(g, tmpl), msg)
   }
-  chk(function(g) g$rules[1, type := "bogus"], "type")
+  chk(function(g) g$rules[1, type := "bogus"], "type has unknown value.*bogus")
   chk(function(g) g$rules[2, ruleID := "r1"], "ruleID.*duplicate")
   chk(function(g) g$rules[1, ruleID := ""], "ruleID")
   chk(function(g) g$rules[1, category := ""], "category")
-  chk(function(g) g$rules[1, minAge := 50], "minAge")
-  chk(function(g) g$rules[2, maxShare := 0], "maxShare")
-  chk(function(g) g$rules[2, maxShare := 1.5], "maxShare")
-  chk(function(g) g$rules[2, belowAge := NA_real_], "belowAge")
-  chk(function(g) g$rules[2, belowAge := Inf], "belowAge")
-  chk(function(g) g$rules[2, minAge := 5], "minAge")
+  chk(function(g) g$rules[1, minAge := 50], "minAge must be NA")
+  chk(function(g) g$rules[2, maxShare := 0], "maxShare must be in")
+  chk(function(g) g$rules[2, maxShare := 1.5], "maxShare must be in")
+  chk(function(g) g$rules[2, belowAge := NA_real_], "belowAge must be set")
+  chk(function(g) g$rules[2, belowAge := Inf], "belowAge must be in.*finite")
+  chk(function(g) g$rules[2, minAge := 5], "minAge must be NA")
   chk(function(g) g$rules[1, zoneLayer := "nowhere"], "nowhere")
+  g <- good(); g$rules <- rbind(g$rules, rule("r3", "park", "minAge", minAge = 0))
+  expect_error(validateHarvestConstraints(g, tmpl), "minAge must be in")
+  g <- good(); g$rules <- rbind(g$rules, rule("r3", "park", "minAge", minAge = -5))
+  expect_error(validateHarvestConstraints(g, tmpl), "minAge must be in")
   chk(function(g) g$rules[1, source := ""], "source")
   chk(function(g) g$rules[1, source := NA_character_], "source")
+  chk(function(g) g$rules[, minAge := as.logical(minAge)], "minAge must be of class numeric")
   chk(function(g) g$rules[2, zoneLayer := "park"], "vqo_PR")
-  chk(function(g) g$rules[, maxShare := NULL], "maxShare")
+  chk(function(g) g$rules[, maxShare := NULL], "missing column.*maxShare")
 })
 
 test_that("zone problems stop", {
@@ -91,4 +96,28 @@ test_that("zone problems stop", {
   expect_error(validateHarvestConstraints(g, tmpl), "no rules")
   expect_error(validateHarvestConstraints(list(zones = NULL), tmpl), "rules")
   expect_error(validateHarvestConstraints(good(), 1), "template.*SpatRaster")
+})
+
+test_that("zones without values, bad names and all-NA layers stop", {
+  g <- good(); g$zones <- c(terra::rast(tmpl), terra::rast(tmpl))
+  names(g$zones) <- c("park", "vqo_PR")
+  expect_error(validateHarvestConstraints(g, tmpl), "no values")
+  g <- good(); names(g$zones) <- c("park", "")
+  expect_error(validateHarvestConstraints(g, tmpl), "layer names must be non-empty")
+  g <- good(); g$zones <- mkZones(park = 1, vqo_PR = NA_real_)
+  expect_error(validateHarvestConstraints(g, tmpl), "vqo_PR.*all NA")
+})
+
+test_that("full class vector and registry shape", {
+  expect_identical(harvestConstraintRuleColumns(),
+                   c(ruleID = "character", zoneLayer = "character", type = "character",
+                     category = "character", minAge = "numeric", maxShare = "numeric",
+                     belowAge = "numeric", source = "character"))
+  reg <- harvestConstraintTypes()
+  expect_s3_class(reg, "data.table")
+  expect_identical(names(reg), c("type", "class", "params", "description"))
+  expect_identical(vapply(reg, function(v) class(v)[1L], ""),
+                   c(type = "character", class = "character", params = "list",
+                     description = "character"))
+  expect_false(anyNA(reg$description) || any(!nzchar(reg$description)))
 })

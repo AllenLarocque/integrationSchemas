@@ -1,3 +1,14 @@
+# Value domain of each known parameter column; a parameter without an entry is
+# only required to be numeric (and non-NA where its type needs it).
+.harvestConstraintParamDomains <- list(
+  minAge = list(lower = 0, lowerOpen = TRUE, upper = Inf, upperClosed = TRUE,
+                finite = TRUE, label = "(0, Inf)"),
+  maxShare = list(lower = 0, lowerOpen = TRUE, upper = 1, upperClosed = TRUE,
+                  finite = FALSE, label = "(0, 1]"),
+  belowAge = list(lower = 0, lowerOpen = TRUE, upper = Inf, upperClosed = TRUE,
+                  finite = TRUE, label = "(0, Inf)")
+)
+
 #' Harvest constraints schema
 #'
 #' Harvest constraints are a list with two elements: `zones`, a multi-layer
@@ -75,19 +86,8 @@ validateHarvestConstraints <- function(x, template) {
   if (!data.table::is.data.table(rules)) stop("rules must be a data.table")
 
   cols <- harvestConstraintRuleColumns()
+  checkColumns(rules, cols, "rules")
   nmr <- names(rules)
-  dup <- names(cols)[vapply(names(cols), function(n) sum(nmr == n, na.rm = TRUE) > 1L, logical(1))]
-  if (length(dup)) stop("rules has duplicated column(s): ", paste(dup, collapse = ", "))
-  miss <- setdiff(names(cols), nmr)
-  if (length(miss)) stop("rules is missing column(s): ", paste(miss, collapse = ", "))
-  for (nm in names(cols)) {
-    v <- rules[[nm]]
-    if (!is.atomic(v) || !is.null(dim(v))) {
-      stop("column ", nm, " must be a plain one-dimensional vector")
-    }
-    ok <- if (cols[[nm]] == "numeric") is.numeric(v) else identical(class(v)[1L], cols[[nm]])
-    if (!ok) stop("column ", nm, " must be of class ", cols[[nm]], ", not ", class(v)[1L])
-  }
 
   # zones
   if (is.null(zones)) {
@@ -107,7 +107,12 @@ validateHarvestConstraints <- function(x, template) {
       stop("zones geometry (extent, resolution or CRS) differs from the template")
     }
     rng <- terra::global(zones, "range", na.rm = TRUE)
-    bad <- which(!is.na(rng[[1L]]) & (rng[[1L]] != 1 | rng[[2L]] != 1))
+    empty <- which(is.na(rng[[1L]]))
+    if (length(empty)) {
+      stop("zone layer(s) ", paste(lyr[empty], collapse = ", "),
+           " have no pixel in the zone (all NA)")
+    }
+    bad <- which(rng[[1L]] != 1 | rng[[2L]] != 1)
     if (length(bad)) {
       stop("zone layer(s) ", paste(lyr[bad], collapse = ", "),
            " must hold values 1 or NA only")
@@ -153,11 +158,14 @@ validateHarvestConstraints <- function(x, template) {
         id <- paste0("rule ", rules$ruleID[i], " (", rules$type[i], "): ")
         if (p %in% need) {
           if (is.na(val)) stop(id, "column ", p, " must be set")
-          if (p == "maxShare" && !(val > 0 && val <= 1)) {
-            stop(id, "column maxShare must be in (0, 1]")
-          }
-          if (p != "maxShare" && !(val > 0 && is.finite(val))) {
-            stop(id, "column ", p, " must be positive and finite")
+          dom <- .harvestConstraintParamDomains[[p]]
+          if (!is.null(dom)) {
+            lowOk <- if (dom$lowerOpen) val > dom$lower else val >= dom$lower
+            upOk <- if (dom$upperClosed) val <= dom$upper else val < dom$upper
+            if (!(lowOk && upOk && (!dom$finite || is.finite(val)))) {
+              stop(id, "column ", p, " must be in ", dom$label,
+                   if (dom$finite) " and finite")
+            }
           }
         } else if (!is.na(val)) {
           stop(id, "column ", p, " must be NA for this type")

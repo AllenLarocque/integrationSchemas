@@ -63,14 +63,23 @@ Rule types (`harvestConstraintTypes()`):
 
 Add one row to the registry in `harvestConstraintTypes()` (type, class, the
 names of its parameter columns, a description) and add each new parameter
-column, as a numeric column that is `NA` for the other types. The validator
+column, as a numeric column that is `NA` for the other types. Optionally add
+an entry for each new parameter to the internal value-domain table
+(`.harvestConstraintParamDomains`); a parameter without an entry is only
+required to be numeric and non-`NA` where its type needs it. The validator
 reads the required and forbidden parameter columns from the registry, so it
 needs no other change. Planners declare which types they support.
+
+Producers fill unused numeric parameters with `NA_real_`, not a logical `NA`
+(the validator requires numeric columns).
 
 ## Producers and consumers
 
 | Object | Produced by | Read by |
 |---|---|---|
-| `standInventory` | an inventory module | harvest planners, growth models |
-| `thlb` | a harvest constraints module | harvest planners |
-| `harvestConstraints` | a harvest constraints module | harvest planners |
+| `standInventory` | `standInventory_LandR` (later `standInventory_WS3`) | harvest planners, growth models |
+| `thlb` | `harvestConstraints_BC` (BC; other provinces later) | harvest planners |
+| `harvestConstraints` | `harvestConstraints_BC` (BC; other provinces later) | harvest planners |
+
+Harvest planners are `simpleHarvestPlanning` and, later, `biomass_ws3Harvest`.
+Producers drop zones with no pixel: a zone layer that is all `NA` is rejected.

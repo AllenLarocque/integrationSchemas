@@ -35,26 +35,7 @@ validateStandInventory <- function(x, template = NULL) {
   if (!is.null(template) && !inherits(template, "SpatRaster")) {
     stop("template must be a SpatRaster")
   }
-  nmx <- names(x)
-  dup <- names(cols)[vapply(names(cols), function(n) sum(nmx == n, na.rm = TRUE) > 1L, logical(1))]
-  if (length(dup)) {
-    stop("stand inventory has duplicated column(s): ", paste(dup, collapse = ", "))
-  }
-  miss <- setdiff(names(cols), nmx)
-  if (length(miss)) {
-    stop("stand inventory is missing column(s): ", paste(miss, collapse = ", "))
-  }
-  for (nm in names(cols)) {
-    if (!is.atomic(x[[nm]]) || !is.null(dim(x[[nm]]))) {
-      stop("column ", nm, " must be a plain one-dimensional vector")
-    }
-    ok <- if (cols[[nm]] == "numeric") is.numeric(x[[nm]]) else
-      identical(class(x[[nm]])[1L], cols[[nm]])
-    if (!ok) {
-      stop("column ", nm, " must be of class ", cols[[nm]], ", not ",
-           class(x[[nm]])[1L])
-    }
-  }
+  checkColumns(x, cols, "stand inventory")
   for (nm in c("pixelIndex", "standID")) {
     if (anyNA(x[[nm]])) stop("column ", nm, " must not contain NA")
   }
