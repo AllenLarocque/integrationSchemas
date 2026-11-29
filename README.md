@@ -46,9 +46,10 @@ allowed.
 | `zoneLayer` | character | Name of the zone layer the rule applies to | never NA |
 | `type` | character | Rule type, from `harvestConstraintTypes()` | never NA |
 | `category` | character | Open vocabulary used to select rules; suggested: `protected`, `oldGrowth`, `deferral`, `wildlife`, `visual`, `watershed`, `user` | never NA or empty |
-| `minAge` | numeric | Minimum harvest age, > 0 and finite | set for `minAge`, NA otherwise |
+| `minAge` | numeric | Minimum harvest age of each pixel (years), > 0 and finite | set for `minAge`, NA otherwise |
 | `maxShare` | numeric | Largest share of the zone allowed below `belowAge`, in (0, 1] | set for `maxShareBelowAge`, NA otherwise |
 | `belowAge` | numeric | Age threshold (years), > 0 and finite | set for `maxShareBelowAge`, NA otherwise |
+| `rotationAge` | numeric | Rotation of the zone (years), > 0 and finite | set for `rotation`, NA otherwise |
 | `source` | character | Where the rule came from (for BC, the catalogue layer name) | never NA or empty |
 
 Rule types (`harvestConstraintTypes()`):
@@ -56,8 +57,12 @@ Rule types (`harvestConstraintTypes()`):
 | Type | Class | Parameters | Meaning |
 |---|---|---|---|
 | `noHarvest` | pixel | none | No harvest in the zone |
-| `minAge` | pixel | `minAge` | Pixels younger than `minAge` are not harvested |
+| `minAge` | pixel | `minAge` | Pixels in the zone younger than `minAge` are not harvested |
 | `maxShareBelowAge` | zone | `maxShare`, `belowAge` | At most `maxShare` of the zone may be younger than `belowAge` |
+| `rotation` | zone | `rotationAge` | The zone is harvested on a rotation of `rotationAge` years (e.g. a conditional-harvest wildlife range) |
+
+`minAge` is an age floor on each pixel; it does not set a rotation. A source
+rule that gives a rotation for a zone is a `rotation` rule.
 
 ### Adding a rule type
 
@@ -69,6 +74,12 @@ an entry for each new parameter to the internal value-domain table
 required to be numeric and non-`NA` where its type needs it. The validator
 reads the required and forbidden parameter columns from the registry, so it
 needs no other change. Planners declare which types they support.
+
+For example, `rotation` was added as one registry row (`type = "rotation"`,
+`class = "zone"`, `params = "rotationAge"`), the numeric column `rotationAge`
+in `harvestConstraintRuleColumns()`, and a value-domain entry (> 0, finite).
+Adding a column is a schema change for producers: every producer must then
+emit the new column (as `NA_real_` where unused).
 
 Producers fill unused numeric parameters with `NA_real_`, not a logical `NA`
 (the validator requires numeric columns).

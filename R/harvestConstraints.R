@@ -6,7 +6,9 @@
   maxShare = list(lower = 0, lowerOpen = TRUE, upper = 1, upperClosed = TRUE,
                   finite = FALSE, label = "(0, 1]"),
   belowAge = list(lower = 0, lowerOpen = TRUE, upper = Inf, upperClosed = TRUE,
-                  finite = TRUE, label = "(0, Inf)")
+                  finite = TRUE, label = "(0, Inf)"),
+  rotationAge = list(lower = 0, lowerOpen = TRUE, upper = Inf, upperClosed = TRUE,
+                     finite = TRUE, label = "(0, Inf)")
 )
 
 #' Harvest constraints schema
@@ -25,13 +27,15 @@
 #' @rdname harvestConstraints
 harvestConstraintTypes <- function() {
   data.table::data.table(
-    type = c("noHarvest", "minAge", "maxShareBelowAge"),
-    class = c("pixel", "pixel", "zone"),
-    params = list(character(0), "minAge", c("maxShare", "belowAge")),
+    type = c("noHarvest", "minAge", "maxShareBelowAge", "rotation"),
+    class = c("pixel", "pixel", "zone", "zone"),
+    params = list(character(0), "minAge", c("maxShare", "belowAge"), "rotationAge"),
     description = c(
       "No harvest in the zone.",
-      "Pixels younger than minAge (years) in the zone are not harvested.",
-      "At most maxShare of the zone may be younger than belowAge (years)."
+      "Pixels in the zone younger than minAge (years) are not harvested.",
+      "At most maxShare of the zone may be younger than belowAge (years).",
+      paste("The zone is harvested on a rotation of rotationAge (years),",
+            "e.g. a conditional-harvest wildlife range.")
     )
   )
 }
@@ -43,7 +47,7 @@ harvestConstraintTypes <- function() {
 harvestConstraintRuleColumns <- function() {
   c(ruleID = "character", zoneLayer = "character", type = "character",
     category = "character", minAge = "numeric", maxShare = "numeric",
-    belowAge = "numeric", source = "character")
+    belowAge = "numeric", rotationAge = "numeric", source = "character")
 }
 
 #' @param zones A multi-layer `SpatRaster`, or `NULL` when there are no zones.
@@ -65,7 +69,8 @@ newHarvestConstraints <- function(zones = NULL, rules = NULL) {
 #' @return `validateHarvestConstraints()`: `x`, invisibly, or an error naming
 #'   the column, layer or rule broken. For each rule, the parameters of its
 #'   type (from the registry) must be non-`NA` and every other known parameter
-#'   column must be `NA`. `minAge` and `belowAge` must be positive and finite,
+#'   column must be `NA`. `minAge`, `belowAge` and `rotationAge` must be
+#'   positive and finite,
 #'   `maxShare` in (0, 1]. `ruleID` is unique and non-empty; `category` and
 #'   `source` are non-empty. Every rule names a zone layer, and every zone
 #'   layer has a rule.

@@ -8,10 +8,11 @@ mkZones <- function(...) {
 }
 
 rule <- function(ruleID, zoneLayer, type, category = "protected", minAge = NA_real_,
-                 maxShare = NA_real_, belowAge = NA_real_, source = "cat") {
+                 maxShare = NA_real_, belowAge = NA_real_, rotationAge = NA_real_,
+                 source = "cat") {
   data.table::data.table(ruleID = ruleID, zoneLayer = zoneLayer, type = type,
                          category = category, minAge = minAge, maxShare = maxShare,
-                         belowAge = belowAge, source = source)
+                         belowAge = belowAge, rotationAge = rotationAge, source = source)
 }
 
 goodZones <- function() {
@@ -26,12 +27,16 @@ good <- function() newHarvestConstraints(goodZones(), goodRules())
 
 test_that("registry and columns are as specified", {
   reg <- harvestConstraintTypes()
-  expect_identical(reg$type, c("noHarvest", "minAge", "maxShareBelowAge"))
-  expect_identical(reg$class, c("pixel", "pixel", "zone"))
-  expect_identical(reg$params, list(character(0), "minAge", c("maxShare", "belowAge")))
+  expect_identical(reg$type, c("noHarvest", "minAge", "maxShareBelowAge", "rotation"))
+  expect_identical(reg$class, c("pixel", "pixel", "zone", "zone"))
+  expect_identical(reg$params, list(character(0), "minAge", c("maxShare", "belowAge"),
+                                    "rotationAge"))
   expect_identical(names(harvestConstraintRuleColumns()),
                    c("ruleID", "zoneLayer", "type", "category", "minAge",
-                     "maxShare", "belowAge", "source"))
+                     "maxShare", "belowAge", "rotationAge", "source"))
+  expect_match(reg$description[reg$type == "minAge"],
+               "younger than minAge.*not harvested")
+  expect_match(reg$description[reg$type == "rotation"], "rotation")
 })
 
 test_that("empty and valid examples pass", {
@@ -112,7 +117,7 @@ test_that("full class vector and registry shape", {
   expect_identical(harvestConstraintRuleColumns(),
                    c(ruleID = "character", zoneLayer = "character", type = "character",
                      category = "character", minAge = "numeric", maxShare = "numeric",
-                     belowAge = "numeric", source = "character"))
+                     belowAge = "numeric", rotationAge = "numeric", source = "character"))
   reg <- harvestConstraintTypes()
   expect_s3_class(reg, "data.table")
   expect_identical(names(reg), c("type", "class", "params", "description"))
@@ -120,4 +125,43 @@ test_that("full class vector and registry shape", {
                    c(type = "character", class = "character", params = "list",
                      description = "character"))
   expect_false(anyNA(reg$description) || any(!nzchar(reg$description)))
+})
+
+test_that("rotation rules: valid, domain of rotationAge, and NA on other types", {
+  g <- good()
+  g$rules <- rbind(g$rules, rule("r3", "park", "rotation", category = "wildlife",
+                                 rotationAge = 120))
+  expect_identical(validateHarvestConstraints(g, tmpl), g)
+  chkRot <- function(val, msg) {
+    g <- good()
+    g$rules <- rbind(g$rules, rule("r3", "park", "rotation", rotationAge = val))
+    expect_error(validateHarvestConstraints(g, tmpl), msg)
+  }
+  chkRot(NA_real_, "r3 \\(rotation\\): column rotationAge must be set")
+  chkRot(0, "rotationAge must be in \\(0, Inf\\) and finite")
+  chkRot(-10, "rotationAge must be in")
+  chkRot(Inf, "rotationAge must be in.*finite")
+  # rotationAge must be NA on every other type
+  g <- good(); g$rules[1, rotationAge := 100]
+  expect_error(validateHarvestConstraints(g, tmpl), "r1 \\(noHarvest\\): column rotationAge must be NA")
+  g <- good(); g$rules[2, rotationAge := 100]
+  expect_error(validateHarvestConstraints(g, tmpl), "rotationAge must be NA")
+  g <- good()
+  g$rules <- rbind(g$rules, rule("r3", "park", "minAge", minAge = 80, rotationAge = 100))
+  expect_error(validateHarvestConstraints(g, tmpl), "r3 \\(minAge\\): column rotationAge must be NA")
+  # rotation rules must not carry minAge
+  g <- good()
+  g$rules <- rbind(g$rules, rule("r3", "park", "rotation", minAge = 80, rotationAge = 100))
+  expect_error(validateHarvestConstraints(g, tmpl), "r3 \\(rotation\\): column minAge must be NA")
+  # rotationAge column missing, or not numeric
+  g <- good(); g$rules[, rotationAge := NULL]
+  expect_error(validateHarvestConstraints(g, tmpl), "missing column.*rotationAge")
+  g <- good(); g$rules[, rotationAge := as.logical(rotationAge)]
+  expect_error(validateHarvestConstraints(g, tmpl), "rotationAge must be of class numeric")
+})
+
+test_that("newHarvestConstraints() empty rules include rotationAge", {
+  x <- newHarvestConstraints()
+  expect_true("rotationAge" %in% names(x$rules))
+  expect_type(x$rules$rotationAge, "double")
 })
