@@ -7,6 +7,17 @@ mk <- function() {
   )
 }
 
+# a data.table whose column `nm` is a one-column matrix (bypasses data.table's
+# own column splitting by editing the underlying list)
+withMatrix <- function(nm) {
+  x <- mk()
+  l <- unclass(x)
+  l[[nm]] <- matrix(c(1, 2, 3), ncol = 1)
+  attr(l, ".internal.selfref") <- NULL
+  data.table::setattr(l, "class", c("data.table", "data.frame"))
+  data.table::setalloccol(l)
+}
+
 test_that("columns and empty table", {
   expect_identical(
     standInventoryColumns(),
@@ -53,4 +64,16 @@ test_that("pixelIndex is checked against the template", {
   expect_silent(validateStandInventory(mk(), template = tmpl))
   x <- mk(); x[3, pixelIndex := 4L]
   expect_error(validateStandInventory(x, template = tmpl), "pixelIndex.*ncell")
+})
+
+test_that("duplicate shared columns, matrix columns, NA year, bad template", {
+  x <- mk(); x <- cbind(x, pixelIndex = 4:6)
+  expect_error(validateStandInventory(x), "pixelIndex.*duplicated|duplicated.*pixelIndex")
+  x <- withMatrix("age")
+  expect_error(validateStandInventory(x), "age.*one-dimensional")
+  x <- withMatrix("volume")
+  expect_error(validateStandInventory(x), "volume.*one-dimensional")
+  x <- mk(); x[, year := c(2020L, NA, 2020L)]
+  expect_error(validateStandInventory(x), "year.*NA")
+  expect_error(validateStandInventory(mk(), template = 1), "template.*SpatRaster")
 })

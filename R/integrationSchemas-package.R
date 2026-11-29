@@ -4,6 +4,8 @@
 #' planning, growth and fire models.
 #'
 #' @keywords internal
-#' @import data.table
-#' @importFrom terra ncell nlyr compareGeom global
 "_PACKAGE"
+
+# Lets data.table's `[` work on tables handled in this package's namespace
+# (and its tests) without importing data.table wholesale.
+.datatable.aware <- TRUE

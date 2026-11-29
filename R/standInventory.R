@@ -32,11 +32,22 @@ newStandInventory <- function() {
 validateStandInventory <- function(x, template = NULL) {
   if (!data.table::is.data.table(x)) stop("x must be a data.table")
   cols <- standInventoryColumns()
-  miss <- setdiff(names(cols), names(x))
+  if (!is.null(template) && !inherits(template, "SpatRaster")) {
+    stop("template must be a SpatRaster")
+  }
+  nmx <- names(x)
+  dup <- names(cols)[vapply(names(cols), function(n) sum(nmx == n) > 1L, logical(1))]
+  if (length(dup)) {
+    stop("stand inventory has duplicated column(s): ", paste(dup, collapse = ", "))
+  }
+  miss <- setdiff(names(cols), nmx)
   if (length(miss)) {
     stop("stand inventory is missing column(s): ", paste(miss, collapse = ", "))
   }
   for (nm in names(cols)) {
+    if (!is.atomic(x[[nm]]) || !is.null(dim(x[[nm]]))) {
+      stop("column ", nm, " must be a plain one-dimensional vector")
+    }
     ok <- if (cols[[nm]] == "numeric") is.numeric(x[[nm]]) else
       identical(class(x[[nm]])[1L], cols[[nm]])
     if (!ok) {
@@ -52,8 +63,8 @@ validateStandInventory <- function(x, template = NULL) {
   if (!is.null(template) && any(x$pixelIndex > terra::ncell(template))) {
     stop("column pixelIndex exceeds ncell(template)")
   }
+  if (anyNA(x$year)) stop("column year must not contain NA")
   if (length(unique(x$year)) > 1L) stop("column year must hold one value only")
-  if (anyNA(x$year) && nrow(x) > 0L) stop("column year must not contain NA")
   if (any(x$age < 0, na.rm = TRUE)) stop("column age must not be negative")
   if (any(x$volume < 0, na.rm = TRUE)) stop("column volume must not be negative")
   invisible(x)

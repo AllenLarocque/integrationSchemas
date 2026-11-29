@@ -4,10 +4,3 @@ export(newStandInventory)
 export(standInventoryColumns)
 export(validateStandInventory)
 export(validateThlb)
-import(data.table)
-importFrom(terra,
-  compareGeom,
-  global,
-  ncell,
-  nlyr
-)

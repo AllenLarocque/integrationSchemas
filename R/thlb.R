@@ -11,6 +11,7 @@
 validateThlb <- function(thlb, template) {
   if (!inherits(thlb, "SpatRaster")) stop("thlb must be a SpatRaster")
   if (!inherits(template, "SpatRaster")) stop("template must be a SpatRaster")
+  if (!terra::hasValues(thlb)) stop("thlb has no values")
   if (terra::nlyr(thlb) != 1L) stop("thlb must have one layer only")
   if (!terra::compareGeom(thlb, template, stopOnError = FALSE)) {
     stop("thlb geometry (extent, resolution or CRS) differs from the template")

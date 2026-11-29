@@ -22,3 +22,9 @@ test_that("invalid THLB stops", {
   expect_error(validateThlb(r4, tmpl), "geometry")
   expect_error(validateThlb(1, tmpl), "SpatRaster")
 })
+
+test_that("empty raster and bad template stop", {
+  expect_error(validateThlb(terra::rast(tmpl), tmpl), "thlb.*no values")
+  r <- terra::rast(tmpl); terra::values(r) <- 1
+  expect_error(validateThlb(r, 1), "template.*SpatRaster")
+})
