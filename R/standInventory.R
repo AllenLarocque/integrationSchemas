@@ -10,7 +10,8 @@
 #' @rdname standInventory
 standInventoryColumns <- function() {
   c(pixelIndex = "integer", standID = "integer", year = "integer",
-    age = "numeric", leadingSpecies = "character", stratum = "character",
+    age = "numeric", yearsSinceDisturbance = "integer",
+    leadingSpecies = "character", stratum = "character",
     curveID = "character", volume = "numeric")
 }
 
@@ -26,7 +27,10 @@ newStandInventory <- function() {
 #'   exceed `terra::ncell(template)`.
 #' @return `validateStandInventory()`: `x`, invisibly, or an error naming the
 #'   column or rule broken. Columns beyond the shared ones are allowed.
-#'   `age`, `leadingSpecies`, `stratum`, `curveID` and `volume` may be `NA`.
+#'   `age`, `yearsSinceDisturbance`, `leadingSpecies`, `stratum`, `curveID` and
+#'   `volume` may be `NA`. `yearsSinceDisturbance` is the number of years since
+#'   the last stand-replacing disturbance recorded in the run (`NA`: none
+#'   recorded since the run started) and must not be negative.
 #' @export
 #' @rdname standInventory
 validateStandInventory <- function(x, template = NULL) {
@@ -47,6 +51,9 @@ validateStandInventory <- function(x, template = NULL) {
   if (anyNA(x$year)) stop("column year must not contain NA")
   if (length(unique(x$year)) > 1L) stop("column year must hold one value only")
   if (any(x$age < 0, na.rm = TRUE)) stop("column age must not be negative")
+  if (any(x$yearsSinceDisturbance < 0L, na.rm = TRUE)) {
+    stop("column yearsSinceDisturbance must not be negative")
+  }
   if (any(x$volume < 0, na.rm = TRUE)) stop("column volume must not be negative")
   invisible(x)
 }

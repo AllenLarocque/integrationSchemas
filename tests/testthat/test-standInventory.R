@@ -1,7 +1,8 @@
 mk <- function() {
   data.table::data.table(
     pixelIndex = 1:3, standID = c(1L, 1L, 2L), year = 2020L,
-    age = c(10, 20, NA), leadingSpecies = c("Pice_mar", NA, "Pinu_ban"),
+    age = c(10, 20, NA), yearsSinceDisturbance = c(NA, 0L, 5L),
+    leadingSpecies = c("Pice_mar", NA, "Pinu_ban"),
     stratum = c("a", "b", NA), curveID = c(NA, "c1", "c2"),
     volume = c(100, NA, 0)
   )
@@ -22,7 +23,8 @@ test_that("columns and empty table", {
   expect_identical(
     standInventoryColumns(),
     c(pixelIndex = "integer", standID = "integer", year = "integer",
-      age = "numeric", leadingSpecies = "character", stratum = "character",
+      age = "numeric", yearsSinceDisturbance = "integer",
+      leadingSpecies = "character", stratum = "character",
       curveID = "character", volume = "numeric"))
   e <- newStandInventory()
   expect_equal(nrow(e), 0L)
@@ -54,6 +56,16 @@ test_that("rules are enforced", {
   expect_error(validateStandInventory(x), "year.*one")
   x <- mk(); x[1, age := -1]
   expect_error(validateStandInventory(x), "age.*negative")
+  x <- mk(); x[1, yearsSinceDisturbance := -1L]
+  expect_error(validateStandInventory(x), "yearsSinceDisturbance.*negative")
+  x <- mk(); x[, yearsSinceDisturbance := c(1, 2, 3)]
+  expect_error(validateStandInventory(x), "yearsSinceDisturbance.*integer")
+  x <- mk(); x[, yearsSinceDisturbance := NULL]
+  expect_error(validateStandInventory(x), "missing.*yearsSinceDisturbance")
+  x <- mk(); x[, yearsSinceDisturbance := NA_integer_]
+  expect_silent(validateStandInventory(x))
+  x <- mk(); x[, yearsSinceDisturbance := c(0L, 0L, 5L)]
+  expect_silent(validateStandInventory(x))
   x <- mk(); x[1, volume := -1]
   expect_error(validateStandInventory(x), "volume.*negative")
   expect_error(validateStandInventory(data.frame(pixelIndex = 1L)), "data.table")
@@ -82,7 +94,7 @@ test_that("an extra column named NA does not trip the duplicate check", {
   l <- unclass(mk())
   l$extra <- 1
   attr(l, ".internal.selfref") <- NULL
-  nm <- names(l); nm[9] <- NA_character_
+  nm <- names(l); nm[10] <- NA_character_
   attr(l, "names") <- nm
   data.table::setattr(l, "class", c("data.table", "data.frame"))
   x <- data.table::setalloccol(l)
