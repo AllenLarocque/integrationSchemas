@@ -17,6 +17,7 @@ A `data.table`, one row per forested pixel. Columns beyond these are allowed.
 | `standID` | integer | Stand identifier | no |
 | `year` | integer | Simulation year of the table; one value only | no |
 | `age` | numeric | Stand age (years), >= 0 | yes |
+| `yearsSinceDisturbance` | integer | Years since the last stand-replacing disturbance recorded in the run, >= 0; NA = none recorded since the run started | yes |
 | `leadingSpecies` | character | Leading species | yes |
 | `stratum` | character | Stratum label | yes |
 | `curveID` | character | Yield curve identifier | yes |

@@ -24,7 +24,10 @@ classes. \code{newStandInventory()}: a zero-row \code{data.table}.
 
 \code{validateStandInventory()}: \code{x}, invisibly, or an error naming the
 column or rule broken. Columns beyond the shared ones are allowed.
-\code{age}, \code{leadingSpecies}, \code{stratum}, \code{curveID} and \code{volume} may be \code{NA}.
+\code{age}, \code{yearsSinceDisturbance}, \code{leadingSpecies}, \code{stratum}, \code{curveID} and
+\code{volume} may be \code{NA}. \code{yearsSinceDisturbance} is the number of years since
+the last stand-replacing disturbance recorded in the run (\code{NA}: none
+recorded since the run started) and must not be negative.
 }
 \description{
 The stand inventory is a \code{data.table} with one row per forested pixel,
