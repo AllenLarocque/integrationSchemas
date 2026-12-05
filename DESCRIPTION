@@ -1,0 +1,16 @@
+Package: integrationSchemas
+Title: Shared Data Schemas for Swappable Forest Planning and Growth Models
+Version: 0.3.0
+Authors@R: person("Allen", "Larocque", email = "38874024+AllenLarocque@users.noreply.github.com", role = c("aut", "cre"))
+Description: Light-weight schemas and validators for objects shared between
+    forest harvest planners, growth models and fire models: a stand inventory
+    table, a timber harvesting land base raster and harvest constraints
+    (zones and rules).
+License: GPL-3
+Encoding: UTF-8
+Depends: R (>= 4.3)
+Imports: data.table, terra
+Suggests: testthat (>= 3.0.0)
+Config/testthat/edition: 3
+Roxygen: list(markdown = TRUE)
+Config/roxygen2/version: 8.1.1
