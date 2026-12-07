@@ -1,3 +1,16 @@
+# integrationSchemas 0.4.1
+
+* New `classifyStandsLandR()`: the LandR stand classification rule, moved into
+  the package from `biomass_ws3Harvest` and `biomass_yieldTablesWS3`, which
+  each carry a copy. It fills `stratum` and `curveID` of a stand inventory with
+  `species|siteQuality|ecoregion` keys: the leading species' largest cohort
+  (binned site quality first, the first row on a `B` tie) in each pixel group.
+  With `binSiteQuality()` (moved verbatim) and `landrCurveKey()`.
+* New `resolveCurves()` and `curveFallbacksLandR()`: name a curve to use for
+  curve IDs a provider does not supply (nearest site quality, ecoregion or
+  species, then a generic curve), or stop, or skip. No existing function
+  changed.
+
 # integrationSchemas 0.4.0
 
 * New `yieldCurves` schema: a long table of yield curves, one row per curve and
