@@ -1,6 +1,6 @@
 Package: integrationSchemas
 Title: Shared Data Schemas for Swappable Forest Planning and Growth Models
-Version: 0.4.2
+Version: 0.5.0
 Authors@R: person("Allen", "Larocque", email = "38874024+AllenLarocque@users.noreply.github.com", role = c("aut", "cre"))
 Description: Light-weight schemas and validators for objects shared between
     forest harvest planners, growth models and fire models: a stand inventory

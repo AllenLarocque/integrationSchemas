@@ -57,6 +57,10 @@ curveFallbacksLandR <- function(curveID, available) {
 #' @param action What to do with a missing ID: `"fallback"`, `"stop"` (error
 #'   listing every missing ID with its area) or `"skip"` (`usedCurveID` is `NA`,
 #'   `reason` `"skipped"`).
+#'
+#' Inputs are checked: `curveID` and `available` may not contain `NA` (nor, for
+#' `available`, blank IDs), `area` must be finite and not negative, and
+#' `fallbacks` must be a function returning a character vector.
 #' @return `resolveCurves()`: a `data.table` with columns `curveID`,
 #'   `usedCurveID`, `reason` and `area` (summed over repeats of the ID), one
 #'   row per distinct requested ID absent from `available`, in order of first
@@ -69,9 +73,16 @@ resolveCurves <- function(curveID, area, available, fallbacks = curveFallbacksLa
   if (anyNA(curveID)) stop("curveID must not contain NA")
   if (length(area) == 1L) area <- rep(area, length(curveID))
   if (length(area) != length(curveID)) stop("area must have the length of curveID, or length one")
-  if (anyNA(area)) stop("area must not contain NA")
+  if (!is.numeric(area) || any(!is.finite(area)) || any(area < 0)) {
+    stop("area must be finite and not negative")
+  }
+  if (!is.function(fallbacks)) stop("fallbacks must be a function")
+  available <- as.character(available)
+  if (anyNA(available) || any(!nzchar(trimws(available)))) {
+    stop("available must not contain NA or blank curve IDs")
+  }
   curveID <- as.character(curveID)
-  available <- unique(as.character(available))
+  available <- unique(available)
 
   req <- data.table::data.table(curveID = curveID, area = as.numeric(area))
   req <- req[, list(area = sum(area)), by = curveID]
@@ -89,6 +100,9 @@ resolveCurves <- function(curveID, area, available, fallbacks = curveFallbacksLa
   if (action == "fallback") {
     for (i in seq_len(nrow(miss))) {
       cand <- fallbacks(miss$curveID[i], available)
+      if (!is.character(cand)) {
+        stop("fallbacks must return a character vector of curve IDs (for ", miss$curveID[i], ")")
+      }
       why <- attr(cand, "reason")
       hit <- which(cand %in% available)[1L]
       if (!is.na(hit)) {

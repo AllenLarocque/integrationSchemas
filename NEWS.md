@@ -1,3 +1,12 @@
+# integrationSchemas 0.5.0
+
+* `resolveCurves()` now checks its inputs and stops with a message naming the
+  argument: `available` with `NA` or blank IDs, `area` that is non-numeric,
+  non-finite (including `NA`) or negative, an `area` whose length is neither one
+  nor that of `curveID`, a `fallbacks` that is not a function, and a `fallbacks`
+  that returns something other than a character vector. Calls that were valid
+  and gave a result are unchanged.
+
 # integrationSchemas 0.4.2
 
 * `validateYieldCurves()` now rejects non-finite values: `volume` must be

@@ -28,7 +28,11 @@ one missing ID, best first; an attribute \code{"reason"} names each step.}
 
 \item{action}{What to do with a missing ID: \code{"fallback"}, \code{"stop"} (error
 listing every missing ID with its area) or \code{"skip"} (\code{usedCurveID} is \code{NA},
-\code{reason} \code{"skipped"}).}
+\code{reason} \code{"skipped"}).
+
+Inputs are checked: \code{curveID} and \code{available} may not contain \code{NA} (nor, for
+\code{available}, blank IDs), \code{area} must be finite and not negative, and
+\code{fallbacks} must be a function returning a character vector.}
 }
 \value{
 \code{curveFallbacksLandR()}: a character vector of candidate curve IDs,

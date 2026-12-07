@@ -41,3 +41,21 @@ test_that("a custom fallbacks function is used", {
   r <- resolveCurves("X", 1, c("A", "B"), fallbacks = function(id, available) "B")
   expect_equal(c(r$usedCurveID, r$reason), c("B", "fallback"))
 })
+test_that("inputs are checked", {
+  av <- c("A|med|E1", "B|med|E1")
+  expect_error(resolveCurves("X", 1, c(av, NA)), "available")
+  expect_error(resolveCurves("X", 1, c(av, "")), "available")
+  expect_error(resolveCurves("X", 1, c(av, "  ")), "available")
+  expect_error(resolveCurves("X", -1, av), "area")
+  expect_error(resolveCurves("X", Inf, av), "area")
+  expect_error(resolveCurves("X", NA_real_, av), "area")
+  expect_error(resolveCurves("X", "1", av), "area")
+  expect_error(resolveCurves(c("X", "Y"), c(1, 2, 3), av), "area")
+  expect_error(resolveCurves("X", 1, av, fallbacks = "f"), "fallbacks")
+  expect_error(resolveCurves("X", 1, av, fallbacks = function(id, available) 1L), "fallbacks")
+  expect_error(resolveCurves("X", 1, av, fallbacks = function(id, available) NULL), "fallbacks")
+  # checks apply even when nothing is missing
+  expect_error(resolveCurves("A|med|E1", -1, av), "area")
+  # valid zero area and plan-1 results unchanged
+  expect_equal(resolveCurves("X|med|E1", 0, av)$area, 0)
+})
