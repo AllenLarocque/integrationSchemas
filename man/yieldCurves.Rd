@@ -21,10 +21,16 @@ validateYieldCurves(x)
 
 \code{validateYieldCurves()}: \code{x}, invisibly, or an error naming the
 column or rule broken. Columns beyond the shared ones are allowed.
-\code{curveID}, \code{age} and \code{volume} must not contain \code{NA}; \code{age} must be 0 or
-more; \code{volume}, \code{biomass} and \code{volumeTotal} must not be negative
-(\code{biomass} and \code{volumeTotal} may be \code{NA}); each (\code{curveID}, \code{age}) pair
-may appear once only; \code{native} and \code{volumeBasis} must hold allowed values.
+\code{curveID}, \code{age} and \code{volume} must not contain \code{NA}; \code{curveID} must not
+be the empty string or only whitespace; \code{age} must be 0 or more;
+\code{volume} must be finite (no \code{Inf}, \code{-Inf} or \code{NaN}); \code{biomass} and
+\code{volumeTotal} may be \code{NA} but otherwise must be finite, and \code{NaN} counts
+as invalid, not as \code{NA}; \code{volume}, \code{biomass} and \code{volumeTotal} must not
+be negative; each (\code{curveID}, \code{age}) pair may appear once only; \code{native}
+and \code{volumeBasis} must hold allowed values. \code{source}, \code{native},
+\code{conversion}, \code{utilisation} and \code{volumeBasis} must each be constant
+within a \code{curveID}, where \code{NA} counts as a value (a curve with both \code{NA}
+and text in \code{source} fails).
 }
 \description{
 The yield curves are a long \code{data.table} with one row per curve and stand

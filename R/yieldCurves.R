@@ -51,17 +51,32 @@ newYieldCurves <- function() {
 #' @param x A `data.table` to validate.
 #' @return `validateYieldCurves()`: `x`, invisibly, or an error naming the
 #'   column or rule broken. Columns beyond the shared ones are allowed.
-#'   `curveID`, `age` and `volume` must not contain `NA`; `age` must be 0 or
-#'   more; `volume`, `biomass` and `volumeTotal` must not be negative
-#'   (`biomass` and `volumeTotal` may be `NA`); each (`curveID`, `age`) pair
-#'   may appear once only; `native` and `volumeBasis` must hold allowed values.
+#'   `curveID`, `age` and `volume` must not contain `NA`; `curveID` must not
+#'   be the empty string or only whitespace; `age` must be 0 or more;
+#'   `volume` must be finite (no `Inf`, `-Inf` or `NaN`); `biomass` and
+#'   `volumeTotal` may be `NA` but otherwise must be finite, and `NaN` counts
+#'   as invalid, not as `NA`; `volume`, `biomass` and `volumeTotal` must not
+#'   be negative; each (`curveID`, `age`) pair may appear once only; `native`
+#'   and `volumeBasis` must hold allowed values. `source`, `native`,
+#'   `conversion`, `utilisation` and `volumeBasis` must each be constant
+#'   within a `curveID`, where `NA` counts as a value (a curve with both `NA`
+#'   and text in `source` fails).
 #' @export
 #' @rdname yieldCurves
 validateYieldCurves <- function(x) {
   if (!data.table::is.data.table(x)) stop("x must be a data.table")
   checkColumns(x, yieldCurvesColumns(), "yield curves")
+  for (nm in c("volume", "biomass", "volumeTotal")) {
+    v <- x[[nm]]
+    if (any(is.nan(v)) || any(is.infinite(v))) {
+      stop("column ", nm, " must be finite (no Inf or NaN)", call. = FALSE)
+    }
+  }
   for (nm in c("curveID", "age", "volume")) {
     if (anyNA(x[[nm]])) stop("column ", nm, " must not contain NA", call. = FALSE)
+  }
+  if (any(!nzchar(trimws(x$curveID)))) {
+    stop("column curveID must not be empty or whitespace", call. = FALSE)
   }
   if (any(x$age < 0L)) stop("column age must not be negative", call. = FALSE)
   for (nm in c("volume", "biomass", "volumeTotal")) {
