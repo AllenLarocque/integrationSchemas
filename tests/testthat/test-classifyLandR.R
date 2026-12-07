@@ -22,7 +22,7 @@ test_that("the B tie is decided by the binned table's order, not cohortData's", 
 test_that("classifyStandsLandR stops on pixels it cannot classify", {
   toy <- toyLandR()
   bad <- data.table::copy(toy$inventory)
-  bad[9, leadingSpecies := "Pice_mar"]   # pixel group 0
+  bad[9, `:=`(leadingSpecies = "Pice_mar", age = 50)]   # pixel group 0
   expect_error(classifyStandsLandR(bad, toy$cohortData, toy$speciesEcoregion, toy$pixelGroupMap),
                "no pixel group")
   bad <- data.table::copy(toy$inventory)
@@ -46,4 +46,32 @@ test_that("landrCurveKey equals the module's devTypeTupleKey", {
   env <- new.env(); sys.source(file.path(ws3, "devTypeKey.R"), env)
   f <- factor("E2", levels = c("E2", "E1"))
   expect_identical(landrCurveKey("a", "low", f), env$devTypeTupleKey("a", "low", f))
+})
+test_that("user columns named like internal temporaries are untouched", {
+  toy <- toyLandR()
+  inv0 <- data.table::copy(toy$inventory)
+  inv0[, `:=`(key = "mine", topRow = 99L, look = "x", has = TRUE, pix = 0L)]
+  cd <- data.table::copy(toy$cohortData)
+  cd[, `:=`(topRow = 7L, key = "c")]
+  inv <- classifyStandsLandR(inv0, cd, toy$speciesEcoregion, toy$pixelGroupMap)
+  expect_equal(inv$curveID, toy$expectedKeys)
+  expect_identical(inv$stratum, inv$curveID)
+  for (nm in c("key", "topRow", "look", "has", "pix")) expect_identical(inv[[nm]], inv0[[nm]])
+})
+test_that("pixels with NA age or NA leadingSpecies are left out; others still stop", {
+  toy <- toyLandR()
+  inv0 <- data.table::copy(toy$inventory)
+  inv0[9, leadingSpecies := "Pice_mar"]   # pixel group 0 but age NA: not classified, no error
+  inv <- classifyStandsLandR(inv0, toy$cohortData, toy$speciesEcoregion, toy$pixelGroupMap)
+  expect_equal(inv$curveID, toy$expectedKeys)
+  inv0[9, age := 50]                      # age present, no pixel group: stops, with the index
+  expect_error(classifyStandsLandR(inv0, toy$cohortData, toy$speciesEcoregion, toy$pixelGroupMap),
+               "no pixel group.*pixelIndex 9")
+  inv1 <- data.table::copy(toy$inventory)
+  inv1[4, leadingSpecies := "Pinu_con"]   # no cohort of the species in pixel group 2
+  expect_error(classifyStandsLandR(inv1, toy$cohortData, toy$speciesEcoregion, toy$pixelGroupMap),
+               "no cohort of their leadingSpecies.*pixelIndex 4")
+  inv1[4, age := NA_real_]                # NA age: left out instead
+  expect_equal(classifyStandsLandR(inv1, toy$cohortData, toy$speciesEcoregion,
+                                   toy$pixelGroupMap)$curveID[4], NA_character_)
 })

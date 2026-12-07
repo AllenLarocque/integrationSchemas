@@ -87,7 +87,7 @@ landrCurveKey <- function(speciesCode, siteQuality, ecoregion) {
 #'   its cells.
 #' @return `classifyStandsLandR()`: `standInventory` (a copy) with `stratum`
 #'   and `curveID` filled with the same character keys, `NA` where
-#'   `leadingSpecies` is `NA`; other columns are untouched. It is validated
+#'   `leadingSpecies` or `age` is `NA` (as the planner leaves such pixels out); other columns are untouched. It is validated
 #'   with [validateStandInventory()]. Stops when a pixel with a leading species
 #'   has no pixel group (`NA` or 0) or no cohort of that species in its pixel
 #'   group.
@@ -106,7 +106,8 @@ classifyStandsLandR <- function(standInventory, cohortData, speciesEcoregion,
   inv <- data.table::copy(standInventory)
   key <- rep(NA_character_, nrow(inv))
   lead <- as.character(inv$leadingSpecies)
-  has <- which(!is.na(lead))
+  # as ws3's inventoryPixels(): pixels with NA age or NA leadingSpecies are not classified
+  has <- which(!is.na(lead) & if ("age" %in% names(inv)) !is.na(inv$age) else TRUE)
   if (length(has)) {
     nCells <- terra::ncell(pixelGroupMap)
     pix <- inv$pixelIndex[has]
@@ -121,7 +122,6 @@ classifyStandsLandR <- function(standInventory, cohortData, speciesEcoregion,
 
     # 2. per pixel group and species, the largest cohort of the binned table (first on a tie)
     top <- cd[cd[, .I[which.max(B)], by = list(pixelGroup, speciesCode)]$V1]
-    top[, topRow := .I]
 
     # 3. each pixel's leading species in its pixel group
     pg <- terra::values(pixelGroupMap, mat = FALSE)[pix]
@@ -132,7 +132,7 @@ classifyStandsLandR <- function(standInventory, cohortData, speciesEcoregion,
            paste(utils::head(pix[noGroup], 5), collapse = ", "))
     }
     look <- data.table::data.table(pixelGroup = as.integer(pg), speciesCode = lead[has])
-    topRow <- top[look, on = c("pixelGroup", "speciesCode"), x.topRow]
+    topRow <- top[look, on = c("pixelGroup", "speciesCode"), which = TRUE]
     if (anyNA(topRow)) {
       stop("standInventory: ", sum(is.na(topRow)), " pixel(s) have no cohort of their ",
            "leadingSpecies in their pixel group (cohortData), e.g. pixelIndex ",
@@ -140,11 +140,11 @@ classifyStandsLandR <- function(standInventory, cohortData, speciesEcoregion,
     }
     key[has] <- landrCurveKey(lead[has], top$site_quality[topRow], top$ecoregionGroup[topRow])
   }
-  inv[, `:=`(stratum = key, curveID = key)]
+  data.table::set(inv, j = "stratum", value = key)
+  data.table::set(inv, j = "curveID", value = key)
   validateStandInventory(inv)
   inv[]
 }
 
 utils::globalVariables(c(".", ":=", ".missing_eco", "maxANPP", "globalMaxANPP", "ratio", "site_quality",
-                         "speciesCode", "ecoregionGroup", "B", "pixelGroup", "topRow", "x.topRow",
-                         ".I", "V1"))
+                         "speciesCode", "ecoregionGroup", "B", "pixelGroup", ".I", "V1"))

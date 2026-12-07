@@ -57,7 +57,7 @@ Stops on \code{NA}. The vectorised form of \code{devTypeTupleKey()} in
 
 \code{classifyStandsLandR()}: \code{standInventory} (a copy) with \code{stratum}
 and \code{curveID} filled with the same character keys, \code{NA} where
-\code{leadingSpecies} is \code{NA}; other columns are untouched. It is validated
+\code{leadingSpecies} or \code{age} is \code{NA} (as the planner leaves such pixels out); other columns are untouched. It is validated
 with \code{\link[=validateStandInventory]{validateStandInventory()}}. Stops when a pixel with a leading species
 has no pixel group (\code{NA} or 0) or no cohort of that species in its pixel
 group.
