@@ -53,7 +53,9 @@ curveFallbacksLandR <- function(curveID, available) {
 #' @param area Numeric vector, the area of each requested ID (same length as
 #'   `curveID`, or length one).
 #' @param fallbacks A function `(curveID, available)` giving the candidates for
-#'   one missing ID, best first; an attribute `"reason"` names each step.
+#'   one missing ID, best first; an attribute `"reason"` names each step. It
+#'   must return a character vector, `character(0)` when it has no candidates
+#'   (`NULL` stops).
 #' @param action What to do with a missing ID: `"fallback"`, `"stop"` (error
 #'   listing every missing ID with its area) or `"skip"` (`usedCurveID` is `NA`,
 #'   `reason` `"skipped"`).
@@ -71,11 +73,11 @@ resolveCurves <- function(curveID, area, available, fallbacks = curveFallbacksLa
                           action = c("fallback", "stop", "skip")) {
   action <- match.arg(action)
   if (anyNA(curveID)) stop("curveID must not contain NA")
-  if (length(area) == 1L) area <- rep(area, length(curveID))
-  if (length(area) != length(curveID)) stop("area must have the length of curveID, or length one")
   if (!is.numeric(area) || any(!is.finite(area)) || any(area < 0)) {
     stop("area must be finite and not negative")
   }
+  if (length(area) == 1L) area <- rep(area, length(curveID))
+  if (length(area) != length(curveID)) stop("area must have the length of curveID, or length one")
   if (!is.function(fallbacks)) stop("fallbacks must be a function")
   available <- as.character(available)
   if (anyNA(available) || any(!nzchar(trimws(available)))) {

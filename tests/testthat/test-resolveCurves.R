@@ -59,3 +59,10 @@ test_that("inputs are checked", {
   # valid zero area and plan-1 results unchanged
   expect_equal(resolveCurves("X|med|E1", 0, av)$area, 0)
 })
+test_that("area is validated before recycling, also with no curve IDs", {
+  av <- "A|med|E1"
+  expect_error(resolveCurves(character(0), -1, av), "area")
+  expect_error(resolveCurves(character(0), Inf, av), "area")
+  expect_error(resolveCurves(character(0), NA_real_, av), "area")
+  expect_equal(nrow(resolveCurves(character(0), 1, av)), 0L)
+})
