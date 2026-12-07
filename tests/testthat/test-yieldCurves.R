@@ -33,3 +33,15 @@ test_that("NA is allowed in biomass and volumeTotal only", {
   expect_invisible(validateYieldCurves(newYieldCurves()))
   expect_error(validateYieldCurves(data.frame()), "data.table")
 })
+
+test_that("non-finite values and blank curveID are rejected", {
+  x <- toyYieldCurves()
+  bad <- function(col, val) validateYieldCurves(data.table::copy(x)[1, (col) := val])
+  expect_error(bad("volume", Inf), "volume must be finite")
+  expect_error(bad("volume", NaN), "volume must be finite")
+  expect_error(bad("biomass", Inf), "biomass must be finite")
+  expect_error(bad("volumeTotal", NaN), "volumeTotal must be finite")
+  expect_error(bad("curveID", ""), "curveID must not be empty")
+  expect_error(bad("curveID", "  "), "curveID must not be empty")
+  expect_invisible(bad("biomass", NA_real_))
+})

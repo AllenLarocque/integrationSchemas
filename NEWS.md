@@ -1,3 +1,12 @@
+# integrationSchemas 0.4.2
+
+* `validateYieldCurves()` now rejects non-finite values: `volume` must be
+  finite, and `biomass` and `volumeTotal` must be finite or `NA` (`NaN` is
+  invalid, not `NA`). `curveID` may not be empty or only whitespace. The
+  documentation states these rules and that `NA` counts as a value in the
+  per-curve text columns. Tables that passed before and hold only finite values
+  and non-blank IDs still pass.
+
 # integrationSchemas 0.4.1
 
 * New `classifyStandsLandR()`: the LandR stand classification rule, moved into
