@@ -24,11 +24,17 @@ resolveCurves(
 \code{curveID}, or length one).}
 
 \item{fallbacks}{A function \verb{(curveID, available)} giving the candidates for
-one missing ID, best first; an attribute \code{"reason"} names each step.}
+one missing ID, best first; an attribute \code{"reason"} names each step. It
+must return a character vector, \code{character(0)} when it has no candidates
+(\code{NULL} stops).}
 
 \item{action}{What to do with a missing ID: \code{"fallback"}, \code{"stop"} (error
 listing every missing ID with its area) or \code{"skip"} (\code{usedCurveID} is \code{NA},
-\code{reason} \code{"skipped"}).}
+\code{reason} \code{"skipped"}).
+
+Inputs are checked: \code{curveID} and \code{available} may not contain \code{NA} (nor, for
+\code{available}, blank IDs), \code{area} must be finite and not negative, and
+\code{fallbacks} must be a function returning a character vector.}
 }
 \value{
 \code{curveFallbacksLandR()}: a character vector of candidate curve IDs,
