@@ -1,3 +1,13 @@
+# integrationSchemas 0.4.0
+
+* New `yieldCurves` schema: a long table of yield curves, one row per curve and
+  stand age, that curve providers create and harvest planners read, so a source
+  of curves can be swapped. `yieldCurvesColumns()`, `newYieldCurves()` and
+  `validateYieldCurves()` follow the stand inventory functions. Columns:
+  `curveID`, `age`, `volume`, `biomass`, `source`, `volumeTotal`, `native`,
+  `conversion`, `utilisation` and `volumeBasis`. Columns beyond these are
+  allowed. No existing schema changed.
+
 # integrationSchemas 0.3.0
 
 * New stand inventory column `yearsSinceDisturbance` (integer, after `age`):
